@@ -166,11 +166,19 @@ next_modulator :: proc(modulator: ^Modulator, released: bool = false) -> Sample 
 	return res
 }
 
+OscillatorMode :: enum {
+	Ratio,
+	Fixed,
+}
+
 Operator :: struct {
 	waveform:  Waveform,
 	functions: [4]ModulatorFunction,
 	level:     Sample,
+	mode:      OscillatorMode,
 	ratio:     Sample,
+	frequency: Sample,
+	detune:    Sample,
 	feedback:  Sample,
 }
 
@@ -216,10 +224,17 @@ next_operator :: proc(
 		127,
 	)
 
-	frequency :=
-		440 * math.pow(2, (semitone - 69) / 12) * operator.operator.ratio +
-		input +
-		operator.operator.feedback * operator.last_output
+	frequency: Sample
+
+	switch operator.operator.mode {
+	case .Ratio:
+		frequency = 440 * math.pow(2, (semitone - 69) / 12) * operator.operator.ratio
+	case .Fixed:
+		frequency = operator.operator.frequency
+	}
+
+	frequency +=
+		input + operator.operator.feedback * operator.last_output + operator.operator.detune
 
 	res := next_oscillator(&operator.oscillator, frequency)
 
@@ -229,18 +244,18 @@ next_operator :: proc(
 }
 
 Algorithm :: enum {
-	AandB,
-	AtoB,
+	AandBandCandD,
+	AtoBtoCtoD,
 }
 
 FmSynth :: struct {
-	operators: [2]Operator,
+	operators: [4]Operator,
 	algorithm: Algorithm,
 }
 
 FmVoice :: struct {
 	synth:      ^FmSynth,
-	operators:  [2]OperatorInstance,
+	operators:  [4]OperatorInstance,
 	last_level: Sample,
 	semitone:   Sample,
 	velocity:   Sample,
@@ -250,9 +265,11 @@ FmVoice :: struct {
 make_voice :: proc(synth: ^FmSynth, semitone: Sample, velocity: Sample) -> FmVoice {
 	return FmVoice {
 		synth = synth,
-		operators = [2]OperatorInstance {
+		operators = [4]OperatorInstance {
 			make_operator_instance(&synth.operators[0]),
 			make_operator_instance(&synth.operators[1]),
+			make_operator_instance(&synth.operators[2]),
+			make_operator_instance(&synth.operators[3]),
 		},
 		semitone = semitone,
 		velocity = velocity,
@@ -263,16 +280,25 @@ make_voice :: proc(synth: ^FmSynth, semitone: Sample, velocity: Sample) -> FmVoi
 next_voice :: proc(voice: ^FmVoice) -> Sample {
 	res: Sample
 	switch voice.synth.algorithm {
-	case .AandB:
+	case .AandBandCandD:
 		A := next_operator(&voice.operators[0], voice.semitone, voice.velocity, 0, voice.released)
 		B := next_operator(&voice.operators[1], voice.semitone, voice.velocity, 0, voice.released)
-		res = A + B
-		voice.last_level = max(voice.operators[0].last_level, voice.operators[1].last_level)
-	case .AtoB:
+		C := next_operator(&voice.operators[2], voice.semitone, voice.velocity, 0, voice.released)
+		D := next_operator(&voice.operators[3], voice.semitone, voice.velocity, 0, voice.released)
+		res = A + B + C + D
+		voice.last_level = max(
+			voice.operators[0].last_level,
+			voice.operators[1].last_level,
+			voice.operators[2].last_level,
+			voice.operators[3].last_level,
+		)
+	case .AtoBtoCtoD:
 		A := next_operator(&voice.operators[0], voice.semitone, voice.velocity, 0, voice.released)
 		B := next_operator(&voice.operators[1], voice.semitone, voice.velocity, A, voice.released)
-		res = B
-		voice.last_level = voice.operators[1].last_level
+		C := next_operator(&voice.operators[2], voice.semitone, voice.velocity, B, voice.released)
+		D := next_operator(&voice.operators[3], voice.semitone, voice.velocity, C, voice.released)
+		res = D
+		voice.last_level = voice.operators[3].last_level
 	}
 
 	return res
