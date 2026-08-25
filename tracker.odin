@@ -3,6 +3,7 @@ package tracker
 import "core:container/queue"
 import "core:fmt"
 import "core:math"
+import "core:sync/chan"
 
 Frame :: distinct [2]Sample
 
@@ -31,7 +32,7 @@ Tracker :: struct {
 	cursor:               PhraseCursor,
 	synth:                FmSynth,
 	voices:               [dynamic]FmVoice,
-	voice_creation_queue: queue.Queue(VoiceCreationRequest),
+	voice_creation_queue: chan.Chan(VoiceCreationRequest),
 }
 
 // arg goes between 0 and 1 (from left to right)
@@ -76,14 +77,14 @@ make_tracker :: proc() -> ^Tracker {
 	res := new(Tracker)
 	res.highpass[0] = make_highpass(20)
 	res.highpass[1] = res.highpass[0]
-	res.lowpass[0] = make_lowpass(18000)
+	res.lowpass[0] = make_lowpass(20000)
 	res.lowpass[1] = res.lowpass[0]
 	res.bpm = 128
-	res.phrase = [16]u8{255, 255, 255, 31, 255, 255, 255, 31, 255, 255, 255, 31, 255, 255, 255, 41}
+	res.phrase = [16]u8{255, 255, 255, 41, 255, 255, 255, 41, 255, 255, 255, 41, 255, 255, 255, 41}
 
 	res.synth = FmSynth {
-		algorithm = .AandB,
-		operators = [2]Operator {
+		algorithm = .AandBandCandD,
+		operators = [4]Operator {
 			Operator {
 				waveform = .Sine,
 				functions = [4]ModulatorFunction {
@@ -100,16 +101,24 @@ make_tracker :: proc() -> ^Tracker {
 				functions = [4]ModulatorFunction{make_adsr(0.0, 0.05, 0.0, 0.05), nil, nil, nil},
 				level = 0.5,
 			},
+			Operator{level = 0},
+			Operator{level = 0},
 		},
 	}
 
-	queue.init(&res.voice_creation_queue)
+	//queue.init(&res.voice_creation_queue)
+
+	c, err := chan.create_buffered(chan.Chan(VoiceCreationRequest), 16, context.allocator)
+	assert(err == .None, "Cannot create the channel")
+	res.voice_creation_queue = c
+
 	return res
 }
 
 delete_tracker :: proc(tracker: ^Tracker) {
 	delete(tracker.voices)
-	queue.destroy(&tracker.voice_creation_queue)
+	//queue.destroy(&tracker.voice_creation_queue)
+	chan.destroy(tracker.voice_creation_queue)
 }
 
 process_biquad_mono :: proc(bq: ^Biquad, x: Sample) -> Sample {
@@ -177,7 +186,7 @@ tick :: proc(tracker: ^Tracker) {
 update_tick :: proc(tracker: ^Tracker) {
 	spt := samples_per_tick(tracker.bpm)
 	tracker.samples_in_tick += 1
-	if tracker.samples_in_tick == spt {
+	if tracker.samples_in_tick >= spt {
 		tracker.samples_in_tick = 0
 		tick(tracker)
 	}
@@ -201,7 +210,8 @@ synthesize :: proc(tracker: ^Tracker) -> Frame {
 step :: proc(tracker: ^Tracker) {
 	note := tracker.phrase[tracker.cursor.step]
 	if note < OFF {
-		queue.push(&tracker.voice_creation_queue, VoiceCreationRequest{note})
+		//queue.push(&tracker.voice_creation_queue, VoiceCreationRequest{note})
+		chan.send(tracker.voice_creation_queue, VoiceCreationRequest{note})
 	}
 }
 
@@ -213,10 +223,10 @@ PhraseCursor :: struct {
 update_phrase_cursor :: proc(tracker: ^Tracker) {
 	tps := PPQ / 4
 	tracker.cursor.tick += 1
-	if tracker.cursor.tick == tps {
+	if tracker.cursor.tick >= tps {
 		tracker.cursor.tick = 0
 		tracker.cursor.step += 1
-		if tracker.cursor.step == 16 {
+		if tracker.cursor.step >= 16 {
 			tracker.cursor.step = 0
 		}
 		step(tracker)
@@ -235,11 +245,12 @@ clean_voices :: proc(tracker: ^Tracker) {
 }
 
 handle_voice_creation_request :: proc(tracker: ^Tracker) {
-	for queue.len(tracker.voice_creation_queue) > 0 {
+	for chan.len(tracker.voice_creation_queue) > 0 {
 		for &voice in tracker.voices {
 			voice.released = true
 		}
-		rq := queue.dequeue(&tracker.voice_creation_queue)
+		rq, ok := chan.recv(tracker.voice_creation_queue)
+		assert(ok == true, "Can't recv from channel")
 		append(&tracker.voices, make_voice(&tracker.synth, f64(rq.note), 1.0))
 	}
 }
