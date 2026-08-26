@@ -107,6 +107,7 @@ main :: proc() {
 
 	init_focus_manager()
 
+
 	for !rl.WindowShouldClose() {
 		if rl.IsWindowResized() {
 			window.width = rl.GetScreenWidth()
@@ -115,6 +116,9 @@ main :: proc() {
 
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.BLACK)
+
+		new_focus_frame()
+		process_inputs()
 
 		ui(rl.Rectangle{0, 0, f32(window.width), f32(window.height)}, tracker)
 		handle_voice_creation_request(tracker)

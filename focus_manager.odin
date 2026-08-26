@@ -49,6 +49,39 @@ dist_down :: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32 {
 	return math.inf_f32(1)
 }
 
+dist_up :: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32 {
+	xf := from.x + from.width / 2
+	yf := from.y + from.height / 2
+	xt := to.x + to.width / 2
+	yt := to.y + to.height / 2
+	if yt < yf {
+		return 2 * abs(xt - xf) + (yf - yt)
+	}
+	return math.inf_f32(1)
+}
+
+dist_right :: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32 {
+	xf := from.x + from.width / 2
+	yf := from.y + from.height / 2
+	xt := to.x + to.width / 2
+	yt := to.y + to.height / 2
+	if xt > xf {
+		return 2 * (xt - xf) + abs(yt - yf)
+	}
+	return math.inf_f32(1)
+}
+
+dist_left :: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32 {
+	xf := from.x + from.width / 2
+	yf := from.y + from.height / 2
+	xt := to.x + to.width / 2
+	yt := to.y + to.height / 2
+	if xt < xf {
+		return 2 * (xf - xt) + abs(yt - yf)
+	}
+	return math.inf_f32(1)
+}
+
 focus_search :: proc(dist_fn: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32) -> bool {
 	next := _FOCUS_MANAGER.focused_id
 	best := math.inf_f32(1)
@@ -72,4 +105,13 @@ focus_search :: proc(dist_fn: proc(from: rl.Rectangle, to: rl.Rectangle) -> f32)
 
 move_focus_down :: proc() -> bool {
 	return focus_search(dist_down)
+}
+move_focus_up :: proc() -> bool {
+	return focus_search(dist_up)
+}
+move_focus_right :: proc() -> bool {
+	return focus_search(dist_right)
+}
+move_focus_left :: proc() -> bool {
+	return focus_search(dist_left)
 }

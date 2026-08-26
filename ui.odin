@@ -260,13 +260,6 @@ h :: proc(size: f32) {
 
 ui :: proc(area: rl.Rectangle, tracker: ^Tracker) {
 	begin_layout(area)
-	new_focus_frame()
-	if rl.IsKeyPressed(rl.KeyboardKey.SPACE) {
-		tracker.playing = !tracker.playing
-	}
-	if rl.IsKeyPressed(rl.KeyboardKey.DOWN) {
-		move_focus_down()
-	}
 	begin_frame(width = layout_width_percent(100), height = layout_height_percent(100))
 	push_layout(width = layout_width_percent(100), height = 200)
 	pop_layout()
@@ -299,4 +292,20 @@ ui :: proc(area: rl.Rectangle, tracker: ^Tracker) {
 
 	end_frame("Tracker")
 	end_layout()
+
+	if event_happen(Event.PlayToggle) {
+		tracker.playing = !tracker.playing
+	}
+	if event_happen(Event.MoveFocusDown) {
+		move_focus_down()
+	}
+	if event_happen(Event.MoveFocusUp) {
+		move_focus_up()
+	}
+	if event_happen(Event.MoveFocusRight) {
+		move_focus_right()
+	}
+	if event_happen(Event.MoveFocusLeft) {
+		move_focus_left()
+	}
 }
