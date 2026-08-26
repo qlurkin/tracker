@@ -110,8 +110,11 @@ pop_layout :: proc() {
 	)
 }
 
-finish_widget :: proc(width, height: f32) {
+// return the rect of the finished widget
+finish_widget :: proc(width, height: f32) -> rl.Rectangle {
 	layout := current_layout()
+	x := layout.cursor.x
+	y := layout.cursor.y
 	w := layout.cursor.x + width - layout.area.x
 	if w > layout.width {
 		layout.width = w
@@ -134,6 +137,8 @@ finish_widget :: proc(width, height: f32) {
 		layout.cursor.x = layout.area.x + layout.width
 		layout.cursor.y = layout.area.y
 	}
+
+	return rl.Rectangle{x = x, y = y, width = width, height = height}
 }
 
 delete_layout :: proc() {

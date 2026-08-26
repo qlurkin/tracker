@@ -105,6 +105,7 @@ main :: proc() {
 
 	compute_offsets()
 
+	init_focus_manager()
 
 	for !rl.WindowShouldClose() {
 		if rl.IsWindowResized() {
@@ -122,6 +123,7 @@ main :: proc() {
 		free_all(context.temp_allocator)
 	}
 
+	destroy_focus_manager()
 	delete_layout()
 	delete_tracker(tracker)
 

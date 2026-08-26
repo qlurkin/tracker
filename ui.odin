@@ -91,8 +91,16 @@ note_input :: proc(value: u8, color: rl.Color = rl.WHITE) {
 	x := layout.cursor.x
 	y := layout.cursor.y
 
-	width := draw_monospaced_text(x, y, note_to_string(value))
-	finish_widget(width, FONT_SIZE)
+	focused := begin_focus_area()
+
+	text_color := color
+	if focused {
+		text_color = rl.RED
+	}
+
+	width := draw_monospaced_text(x, y, note_to_string(value), text_color)
+
+	end_focus_area(finish_widget(width, FONT_SIZE))
 }
 
 hex_input :: proc(value: Hex, color: rl.Color = rl.WHITE) {
@@ -252,6 +260,13 @@ h :: proc(size: f32) {
 
 ui :: proc(area: rl.Rectangle, tracker: ^Tracker) {
 	begin_layout(area)
+	new_focus_frame()
+	if rl.IsKeyPressed(rl.KeyboardKey.SPACE) {
+		tracker.playing = !tracker.playing
+	}
+	if rl.IsKeyPressed(rl.KeyboardKey.DOWN) {
+		move_focus_down()
+	}
 	begin_frame(width = layout_width_percent(100), height = layout_height_percent(100))
 	push_layout(width = layout_width_percent(100), height = 200)
 	pop_layout()

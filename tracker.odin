@@ -33,6 +33,8 @@ Tracker :: struct {
 	synth:                FmSynth,
 	voices:               [dynamic]FmVoice,
 	voice_creation_queue: chan.Chan(VoiceCreationRequest),
+	playing:              bool,
+	focus_manager:        FocusManager,
 }
 
 // arg goes between 0 and 1 (from left to right)
@@ -194,7 +196,9 @@ update_tick :: proc(tracker: ^Tracker) {
 
 synthesize :: proc(tracker: ^Tracker) -> Frame {
 	clean_voices(tracker)
-	update_tick(tracker)
+	if tracker.playing {
+		update_tick(tracker)
+	}
 	s: Sample = 0
 
 	for &voice in tracker.voices {
