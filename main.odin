@@ -106,6 +106,7 @@ main :: proc() {
 	compute_offsets()
 
 	init_focus_manager()
+	init_event_manager()
 
 
 	for !rl.WindowShouldClose() {
@@ -127,6 +128,7 @@ main :: proc() {
 		free_all(context.temp_allocator)
 	}
 
+	destroy_event_manager()
 	destroy_focus_manager()
 	delete_layout()
 	delete_tracker(tracker)

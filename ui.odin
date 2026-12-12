@@ -86,7 +86,7 @@ hex_digit :: proc(value: u8, color: rl.Color = rl.WHITE) {
 	finish_widget(DIGIT_WIDTH, FONT_SIZE)
 }
 
-note_input :: proc(value: u8, color: rl.Color = rl.WHITE) {
+note_input :: proc(value: ^u8, color: rl.Color = rl.WHITE) {
 	layout := current_layout()
 	x := layout.cursor.x
 	y := layout.cursor.y
@@ -96,9 +96,47 @@ note_input :: proc(value: u8, color: rl.Color = rl.WHITE) {
 	text_color := color
 	if focused {
 		text_color = rl.RED
+		if value^ < OFF {
+			if event_happen(Event.EditUp) {
+				value^ += 1
+			}
+			if event_happen(Event.EditDown) {
+				value^ -= 1
+			}
+			if event_happen(Event.EditBigUp) {
+				value^ += 12
+			}
+			if event_happen(Event.EditBigDown) {
+				value^ -= 12
+			}
+			value^ = clamp(value^, 0, 127)
+			if event_happen(Event.Clear) {
+				value^ = NO_NOTE
+			}
+		} else if value^ == NO_NOTE {
+			if event_happen(Event.EditUp) ||
+			   event_happen(Event.EditDown) ||
+			   event_happen(Event.EditBigUp) ||
+			   event_happen(Event.EditBigDown) {
+				value^ = 60
+			}
+			if event_happen(Event.Clear) {
+				value^ = OFF
+			}
+		} else if value^ == OFF {
+			if event_happen(Event.EditUp) ||
+			   event_happen(Event.EditDown) ||
+			   event_happen(Event.EditBigUp) ||
+			   event_happen(Event.EditBigDown) {
+				value^ = 60
+			}
+			if event_happen(Event.Clear) {
+				value^ = NO_NOTE
+			}
+		}
 	}
 
-	width := draw_monospaced_text(x, y, note_to_string(value), text_color)
+	width := draw_monospaced_text(x, y, note_to_string(value^), text_color)
 
 	end_focus_area(finish_widget(width, FONT_SIZE))
 }
@@ -230,10 +268,10 @@ hex_column :: proc(values: [16]Hex) {
 	pop_layout()
 }
 
-note_column :: proc(values: [16]u8) {
+note_column :: proc(values: ^[16]u8) {
 	push_layout()
-	for v in values {
-		note_input(v)
+	for &v in values {
+		note_input(&v)
 	}
 	pop_layout()
 }
@@ -283,7 +321,7 @@ ui :: proc(area: rl.Rectangle, tracker: ^Tracker) {
 	h(5)
 	cursor_column(tracker.cursor)
 	h(5)
-	note_column(tracker.phrase)
+	note_column(&tracker.phrase)
 	pop_layout()
 
 	end_frame("Menu")

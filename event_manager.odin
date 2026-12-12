@@ -9,6 +9,11 @@ Event :: enum {
 	MoveFocusRight,
 	MoveFocusLeft,
 	PlayToggle,
+	EditUp,
+	EditDown,
+	EditBigUp,
+	EditBigDown,
+	Clear,
 }
 
 _EVENTS: [dynamic]Event
@@ -38,6 +43,19 @@ process_inputs :: proc() {
 	clear_events()
 	if rl.IsKeyDown(rl.KeyboardKey.LEFT_SHIFT) || rl.IsKeyDown(rl.KeyboardKey.RIGHT_SHIFT) {
 
+	} else if rl.IsKeyDown(rl.KeyboardKey.E) {
+		if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
+			append(&_EVENTS, Event.EditDown)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.RIGHT) {
+			append(&_EVENTS, Event.EditUp)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.UP) {
+			append(&_EVENTS, Event.EditBigUp)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.DOWN) {
+			append(&_EVENTS, Event.EditBigDown)
+		}
 	} else {
 		if rl.IsKeyPressed(rl.KeyboardKey.SPACE) {
 			append(&_EVENTS, Event.PlayToggle)
@@ -53,6 +71,9 @@ process_inputs :: proc() {
 		}
 		if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
 			append(&_EVENTS, Event.MoveFocusLeft)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.X) {
+			append(&_EVENTS, Event.Clear)
 		}
 	}
 }
